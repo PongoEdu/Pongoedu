@@ -4,6 +4,7 @@ import { Clock, Shield, FlaskConical, Search, Plus, AlertTriangle } from "lucide
 import { toast } from "sonner";
 import { roteirosApi } from "../../../../lib/api/roteiros";
 import { mensagemDeErro, useAuth } from "../../../auth/AuthContext";
+import { Paginacao, usePaginacao } from "../../shared/Paginacao";
 import type { NivelSeguranca, RoteiroResponse } from "../../../../lib/api/types";
 
 const segurancaConfig: Record<NivelSeguranca, { label: string; color: string }> = {
@@ -45,12 +46,18 @@ export function ExperimentosCatalogo() {
       (r.disciplina ?? "").toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // 9 por página: múltiplo das 3 colunas do grid
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(
+    filteredRoteiros,
+    9,
+    searchTerm
+  );
+
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-8">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <FlaskConical className="w-8 h-8 text-primary" />
             <h1 className="text-3xl">Experimentos</h1>
           </div>
           <p className="text-muted-foreground">
@@ -105,7 +112,7 @@ export function ExperimentosCatalogo() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredRoteiros.map((roteiro) => {
+          {itensPagina.map((roteiro) => {
             const seguranca = roteiro.nivelSeguranca ? segurancaConfig[roteiro.nivelSeguranca] : null;
             const totalMateriais = roteiro.materiais.length;
             const disponiveis = roteiro.materiais.filter((m) => m.disponivel && !m.vencido).length;
@@ -179,6 +186,8 @@ export function ExperimentosCatalogo() {
           })}
         </div>
       )}
+
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
     </div>
   );
 }

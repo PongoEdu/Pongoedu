@@ -67,8 +67,11 @@ interface Props {
   agendamentos: AgendamentoResponse[];
   /** Mostra o nome do professor no evento (visão do auxiliar). Se falso, mostra o laboratório. */
   mostrarProfessor?: boolean;
-  onSelecionar: (agendamento: AgendamentoResponse) => void;
+  /** Obrigatório, exceto no modo somente leitura. */
+  onSelecionar?: (agendamento: AgendamentoResponse) => void;
   carregando?: boolean;
+  /** Uso público: os blocos não são clicáveis nem mostram dica ao passar o mouse (a navegação entre semanas continua). */
+  somenteLeitura?: boolean;
   /** Esconde professor/prática (uso público): os blocos aparecem apenas como "Reservado". */
   anonimo?: boolean;
   /** Chamado ao montar e sempre que a semana exibida muda (datas AAAA-MM-DD). */
@@ -81,6 +84,7 @@ export function CalendarioSemanal({
   onSelecionar,
   carregando,
   anonimo = false,
+  somenteLeitura = false,
   onSemana,
 }: Props) {
   const [offset, setOffset] = useState(0);
@@ -90,6 +94,11 @@ export function CalendarioSemanal({
     onSemana?.(dataISO(dias[0]), dataISO(dias[6]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offset]);
+  // Conta só o que aparece na semana exibida (e não a lista inteira carregada).
+  const reservasDaSemana = useMemo(() => {
+    const datas = new Set(dias.map(dataISO));
+    return agendamentos.filter((a) => datas.has(a.data)).length;
+  }, [agendamentos, dias]);
   const hojeStr = dataISO(new Date());
   const horas = Array.from({ length: HORA_FIM - HORA_INICIO }, (_, i) => HORA_INICIO + i);
 
@@ -135,7 +144,9 @@ export function CalendarioSemanal({
 
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            {Object.values(SITUACAO_AGENDA).map((s) => (
+            {Object.values(SITUACAO_AGENDA)
+              .filter((s) => !(anonimo && s.rotulo === "Cancelado"))
+              .map((s) => (
               <span key={s.rotulo} className="inline-flex items-center gap-1.5 text-xs text-brand-muted" style={{ fontWeight: 600 }}>
                 <span
                   className="h-2.5 w-2.5 rounded-[3px]"
@@ -149,7 +160,7 @@ export function CalendarioSemanal({
             className="rounded-full px-3.5 py-[5px] text-xs"
             style={{ background: "#ede8ff", color: "var(--purple)", fontWeight: 700 }}
           >
-            {agendamentos.length} reserva(s)
+            {reservasDaSemana} reserva(s)
           </span>
         </div>
       </div>
@@ -215,23 +226,18 @@ export function CalendarioSemanal({
                       const top = ((ini - HORA_INICIO * 60) / 60) * PX_POR_HORA;
                       const altura = Math.max(((fim - ini) / 60) * PX_POR_HORA, 24);
                       const col = coluna.get(a.id) ?? 0;
-                      return (
-                        <button
-                          key={a.id}
-                          onClick={() => onSelecionar(a)}
-                          className="absolute z-[1] flex cursor-pointer flex-col gap-px overflow-hidden rounded-lg px-2 py-1.5 text-left"
-                          style={{
-                            top,
-                            height: altura,
-                            left: total > 1 ? `calc(${((col / total) * 100).toFixed(1)}% + 3px)` : 4,
-                            width: total > 1 ? `calc(${(100 / total).toFixed(1)}% - 6px)` : undefined,
-                            right: total > 1 ? undefined : 4,
-                            background: cor.bg,
-                            borderLeft: `3px solid ${cor.borda}`,
-                            color: cor.texto,
-                          }}
-                          title={anonimo ? info.rotulo : `${a.professorNome} — ${info.rotulo}`}
-                        >
+                      const estilo = {
+                        top,
+                        height: altura,
+                        left: total > 1 ? `calc(${((col / total) * 100).toFixed(1)}% + 3px)` : 4,
+                        width: total > 1 ? `calc(${(100 / total).toFixed(1)}% - 6px)` : undefined,
+                        right: total > 1 ? undefined : 4,
+                        background: cor.bg,
+                        borderLeft: `3px solid ${cor.borda}`,
+                        color: cor.texto,
+                      };
+                      const conteudo = (
+                        <>
                           <div className="flex items-center justify-between">
                             <span className="text-[10px]" style={{ fontWeight: 600, opacity: 0.8 }}>
                               {a.horaInicio.slice(0, 5)} – {a.horaFim.slice(0, 5)}
@@ -241,6 +247,25 @@ export function CalendarioSemanal({
                           <span className="text-xs leading-tight" style={{ fontWeight: 800 }}>
                             {anonimo ? "Reservado" : a.professorNome}
                           </span>
+                        </>
+                      );
+                      return somenteLeitura ? (
+                        <div
+                          key={a.id}
+                          className="absolute z-[1] flex cursor-default select-none flex-col gap-px overflow-hidden rounded-lg px-2 py-1.5 text-left"
+                          style={estilo}
+                        >
+                          {conteudo}
+                        </div>
+                      ) : (
+                        <button
+                          key={a.id}
+                          onClick={() => onSelecionar?.(a)}
+                          className="absolute z-[1] flex cursor-pointer flex-col gap-px overflow-hidden rounded-lg px-2 py-1.5 text-left"
+                          style={estilo}
+                          title={anonimo ? info.rotulo : `${a.professorNome} — ${info.rotulo}`}
+                        >
+                          {conteudo}
                         </button>
                       );
                     })}

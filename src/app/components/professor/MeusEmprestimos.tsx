@@ -5,6 +5,8 @@ import { emprestimosApi } from "../../../lib/api/emprestimos";
 import { produtosApi } from "../../../lib/api/produtos";
 import { mensagemDeErro } from "../../auth/AuthContext";
 import type { EmprestimoResponse, ProdutoResponse, SituacaoEmprestimo } from "../../../lib/api/types";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
+import { formatarPeriodo } from "../../../lib/formatacao";
 
 const situacaoBadge: Record<SituacaoEmprestimo, { label: string; color: string }> = {
   PENDENTE: { label: "Pendente", color: "bg-yellow-100 text-yellow-700 border-yellow-200" },
@@ -85,12 +87,13 @@ export function MeusEmprestimos() {
     }
   };
 
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(emprestimos, 10);
+
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-8">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <ClipboardList className="w-8 h-8 text-primary" />
             <h1 className="text-3xl">Empréstimos</h1>
           </div>
           <p className="text-muted-foreground">Solicite e acompanhe empréstimos de equipamentos do laboratório</p>
@@ -129,12 +132,12 @@ export function MeusEmprestimos() {
                   </td>
                 </tr>
               ) : (
-                emprestimos.map((e) => (
+                itensPagina.map((e) => (
                   <tr key={e.id} className="border-b border-border hover:bg-accent/50 transition-colors">
                     <td className="px-6 py-4 font-medium">{e.produtoNome}</td>
                     <td className="px-6 py-4 text-sm">{e.quantidade}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {e.dataInicio} – {e.dataFim}
+                      {formatarPeriodo(e.dataInicio, e.dataFim)}
                     </td>
                     <td className="px-6 py-4">
                       <span className={`px-3 py-1 rounded-full text-xs font-medium border ${situacaoBadge[e.situacao].color}`}>
@@ -153,6 +156,8 @@ export function MeusEmprestimos() {
           </table>
         </div>
       </div>
+
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
 
       {modalAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">

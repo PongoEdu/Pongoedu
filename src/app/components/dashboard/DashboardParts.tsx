@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { formatarData, formatarHora } from "../../../lib/formatacao";
 
 /* Componentes visuais do dashboard, seguindo o app.css do projeto em HTML. */
 
@@ -547,14 +548,11 @@ export function dataLocalISO(d = new Date()): string {
   return `${d.getFullYear()}-${m}-${dia}`;
 }
 
-export function formatarDataBR(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const [a, m, d] = iso.slice(0, 10).split("-");
-  return `${d}/${m}/${a}`;
-}
+// Formatadores centralizados em lib/formatacao (mantidos aqui por compatibilidade).
+export const formatarDataBR = formatarData;
 
 export function hhmm(hora: string): string {
-  return (hora || "").slice(0, 5);
+  return formatarHora(hora) === "—" ? "" : formatarHora(hora);
 }
 
 export function saudacao(): string {

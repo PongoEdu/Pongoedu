@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { categoriasApi } from "../../../lib/api/categorias";
 import { mensagemDeErro } from "../../auth/AuthContext";
 import type { CategoriaRequest, CategoriaResponse } from "../../../lib/api/types";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
 
 const vazio: CategoriaRequest = { nome: "", descricao: "", permiteEmprestimo: false, movimentaEstoque: true };
 
@@ -81,12 +82,13 @@ export function CategoriasManagement() {
 
   const filtradas = categorias.filter((c) => c.nome.toLowerCase().includes(busca.toLowerCase()));
 
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(filtradas, 10, busca);
+
   return (
     <div className="p-6">
       <div className="mb-8 flex items-center justify-between">
         <div>
           <div className="mb-2 flex items-center gap-3">
-            <Layers className="h-8 w-8 text-primary" />
             <h1 className="text-3xl">Categoria de Produtos</h1>
           </div>
           <p className="text-muted-foreground">
@@ -138,7 +140,7 @@ export function CategoriasManagement() {
                 </td>
               </tr>
             ) : (
-              filtradas.map((c) => (
+              itensPagina.map((c) => (
                 <tr key={c.id} className="border-b border-border transition-colors hover:bg-accent/50">
                   <td className="px-6 py-4 font-medium">{c.nome}</td>
                   <td className="px-6 py-4 text-sm text-muted-foreground">{c.descricao ?? "—"}</td>
@@ -188,6 +190,8 @@ export function CategoriasManagement() {
           </tbody>
         </table>
       </div>
+
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
 
       {modalAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -239,8 +243,9 @@ export function CategoriasManagement() {
                 <span className="text-sm">
                   Movimenta saldo de estoque
                   <span className="block text-xs text-muted-foreground">
-                    Quando ativo, preparações, empréstimos e recebimentos dão baixa ou entrada no saldo dos produtos
-                    desta categoria.
+                    Quando ativo, preparações e recebimentos dão baixa ou entrada no saldo dos produtos desta
+                    categoria. Empréstimos não alteram o saldo: o equipamento continua em estoque e apenas fica
+                    reservado enquanto estiver emprestado.
                   </span>
                 </span>
               </label>

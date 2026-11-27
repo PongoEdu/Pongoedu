@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { toast } from "sonner";
 import { ArrowRight, Eye, EyeOff, House, Lock, Mail } from "lucide-react";
 import { BrandLogo, MascotLogo } from "./mascot-logo";
 import { FundoDecorativo } from "./shared/FundoDecorativo";
@@ -165,17 +164,13 @@ export function Login() {
             </div>
 
             <div className="mb-7 flex justify-end">
-              <a
-                href="#esqueci-a-senha"
-                onClick={(e) => {
-                  e.preventDefault();
-                  toast.info("Para redefinir sua senha, peça ao auxiliar de laboratório.");
-                }}
+              <Link
+                to="/esqueci-senha"
                 className="text-sm font-bold no-underline hover:underline"
                 style={{ color: GREEN }}
               >
                 Esqueci minha senha
-              </a>
+              </Link>
             </div>
 
             <button

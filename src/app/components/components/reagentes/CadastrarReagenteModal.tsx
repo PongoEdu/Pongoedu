@@ -5,6 +5,7 @@ import { categoriasApi } from "../../../../lib/api/categorias";
 import { lotesApi } from "../../../../lib/api/lotes";
 import { mensagemDeErro } from "../../../auth/AuthContext";
 import type { CategoriaResponse, LoteResponse, ProdutoRequest, ProdutoResponse, UnidadeMedida } from "../../../../lib/api/types";
+import { formatarData } from "../../../../lib/formatacao";
 
 interface CadastrarReagenteModalProps {
   isOpen: boolean;
@@ -298,7 +299,7 @@ export function CadastrarReagenteModal({
                 <option value="">Sem lote</option>
                 {lotes.map((lote) => (
                   <option key={lote.id} value={lote.id}>
-                    {lote.codigo} {lote.dataValidade ? `(val. ${lote.dataValidade})` : ""}
+                    {lote.codigo} {lote.dataValidade ? `(val. ${formatarData(lote.dataValidade)})` : ""}
                   </option>
                 ))}
               </select>

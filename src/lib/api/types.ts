@@ -70,6 +70,9 @@ export interface UsuarioResponse {
   email: string;
   perfil: Perfil;
   ativo: boolean;
+  bloqueado: boolean;
+  /** Convite enviado, mas a pessoa ainda não criou a senha. */
+  pendente: boolean;
   criadoEm: string;
 }
 
@@ -85,19 +88,37 @@ export interface LoginResponse {
   usuario: UsuarioResponse;
 }
 
-export interface CriarUsuarioRequest {
-  nome: string;
+/** Auxiliar informa só o e-mail (duas vezes) e o perfil; o restante a pessoa preenche pelo link. */
+export interface ConvidarUsuarioRequest {
   email: string;
-  senha: string;
+  emailConfirmacao: string;
   perfil: Perfil;
 }
 
-export interface AtualizarUsuarioRequest {
-  nome: string;
+export interface AlterarEmailUsuarioRequest {
   email: string;
-  perfil: Perfil;
-  ativo: boolean;
-  senha?: string | null;
+  emailConfirmacao: string;
+}
+
+export type TipoTokenUsuario = "CONVITE" | "REDEFINICAO_SENHA";
+
+export interface TokenInfoResponse {
+  tipo: TipoTokenUsuario;
+  email: string;
+  nomeSugerido: string;
+}
+
+export interface AtivarContaRequest {
+  token: string;
+  nome: string;
+  senha: string;
+  confirmacaoSenha: string;
+}
+
+export interface RedefinirSenhaRequest {
+  token: string;
+  senha: string;
+  confirmacaoSenha: string;
 }
 
 // ---------- Categorias ----------

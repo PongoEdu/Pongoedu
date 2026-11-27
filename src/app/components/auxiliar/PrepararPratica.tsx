@@ -7,6 +7,8 @@ import { ApiError } from "../../../lib/api/http";
 import { mensagemDeErro } from "../../auth/AuthContext";
 import type { PreparacaoResponse } from "../../../lib/api/types";
 
+const ROTA_AGENDA = "/auxiliar/agendamentos/agenda";
+
 export function PrepararPratica() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -70,6 +72,10 @@ export function PrepararPratica() {
 
   const concluir = async () => {
     if (!preparacao) return;
+    if (preparacao.itens.some((i) => i.pendente)) {
+      toast.error("Há itens indisponíveis. Resolva as pendências antes de concluir a preparação.");
+      return;
+    }
     setConcluindo(true);
     try {
       const finalizada = await preparacoesApi.concluir(preparacao.id);
@@ -79,6 +85,8 @@ export function PrepararPratica() {
           ? "Preparação concluída e materiais baixados do estoque."
           : "Preparação concluída com pendências registradas."
       );
+      // Concluída: volta direto para a agenda.
+      navigate(ROTA_AGENDA);
     } catch (err) {
       toast.error(mensagemDeErro(err, "Erro ao concluir preparação."));
     } finally {
@@ -97,7 +105,7 @@ export function PrepararPratica() {
   if (!preparacao) {
     return (
       <div className="p-6">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6">
+        <button onClick={() => navigate(ROTA_AGENDA)} className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6">
           <ArrowLeft size={20} />
           Voltar
         </button>
@@ -107,17 +115,18 @@ export function PrepararPratica() {
   }
 
   const finalizada = preparacao.situacao === "CONCLUIDA" || preparacao.situacao === "COM_PENDENCIA";
+  const itensPendentes = preparacao.itens.filter((i) => i.pendente);
+  const temPendencia = itensPendentes.length > 0;
 
   return (
     <div className="p-6 max-w-3xl mx-auto">
-      <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6">
+      <button onClick={() => navigate(ROTA_AGENDA)} className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6">
         <ArrowLeft size={20} />
         Voltar à agenda
       </button>
 
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <ClipboardCheck className="w-8 h-8 text-primary" />
           <h1 className="text-3xl">Preparar Prática</h1>
         </div>
         <p className="text-muted-foreground">Confira o checklist de materiais antes da aula</p>
@@ -178,10 +187,20 @@ export function PrepararPratica() {
         )}
       </div>
 
+      {temPendencia && !finalizada && (
+        <p className="mb-4 rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
+          {itensPendentes.length === 1
+            ? "1 item está indisponível ou pendente."
+            : `${itensPendentes.length} itens estão indisponíveis ou pendentes.`}{" "}
+          Resolva as pendências (reponha o estoque e marque o item como separado) para concluir a preparação.
+        </p>
+      )}
+
       <div className="flex justify-end">
         <button
           onClick={concluir}
-          disabled={finalizada || concluindo}
+          disabled={finalizada || concluindo || temPendencia}
+          title={temPendencia && !finalizada ? "Há itens indisponíveis ou pendentes" : undefined}
           className="px-8 py-3 rounded-xl text-lg font-medium transition-all shadow-lg bg-primary text-primary-foreground hover:scale-105 disabled:opacity-60 disabled:hover:scale-100"
         >
           {finalizada ? "Preparação concluída" : concluindo ? "Concluindo..." : "Concluir Preparação"}

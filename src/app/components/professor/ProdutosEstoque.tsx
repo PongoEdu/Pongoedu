@@ -5,6 +5,7 @@ import { produtosApi } from "../../../lib/api/produtos";
 import { categoriasApi } from "../../../lib/api/categorias";
 import { mensagemDeErro } from "../../auth/AuthContext";
 import type { CategoriaResponse, ProdutoResponse, StatusEstoque } from "../../../lib/api/types";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
 
 export function ProdutosEstoque() {
   const [produtos, setProdutos] = useState<ProdutoResponse[]>([]);
@@ -54,12 +55,13 @@ export function ProdutosEstoque() {
     return matchesSearch && matchesCategoria;
   });
 
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(filteredProdutos, 10, `${searchTerm}|${categoriaFiltro}`);
+
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-8">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <TestTube className="w-8 h-8 text-primary" />
             <h1 className="text-3xl">Produtos</h1>
           </div>
           <p className="text-muted-foreground">
@@ -132,7 +134,7 @@ export function ProdutosEstoque() {
                   </td>
                 </tr>
               ) : (
-                filteredProdutos.map((produto) => {
+                itensPagina.map((produto) => {
                   const status = getStatusBadge(produto.statusEstoque);
                   return (
                     <tr key={produto.id} className="border-b border-border hover:bg-accent/50 transition-colors">
@@ -166,6 +168,8 @@ export function ProdutosEstoque() {
           </table>
         </div>
       </div>
+
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
 
     </div>
   );

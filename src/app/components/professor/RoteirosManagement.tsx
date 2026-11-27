@@ -13,6 +13,7 @@ import type {
   RoteiroRequest,
   RoteiroResponse,
 } from "../../../lib/api/types";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
 
 interface MaterialForm extends MaterialRoteiroRequest {
   key: string;
@@ -184,12 +185,13 @@ export function RoteirosManagement() {
     }
   };
 
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(roteiros, 10);
+
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-8">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <BookOpen className="w-8 h-8 text-primary" />
             <h1 className="text-3xl">Meus Roteiros</h1>
           </div>
           <p className="text-muted-foreground">Crie e gerencie seus roteiros de prática</p>
@@ -229,7 +231,7 @@ export function RoteirosManagement() {
                   </td>
                 </tr>
               ) : (
-                roteiros.map((r) => (
+                itensPagina.map((r) => (
                   <tr key={r.id} className="border-b border-border hover:bg-accent/50 transition-colors">
                     <td className="px-6 py-4">
                       <Link to={`/professor/experimentos/${r.id}`} className="font-medium hover:text-primary">
@@ -275,6 +277,8 @@ export function RoteirosManagement() {
           </table>
         </div>
       </div>
+
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
 
       {modalAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">

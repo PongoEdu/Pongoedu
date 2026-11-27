@@ -11,6 +11,8 @@ import type {
   ProdutoResponse,
   TipoMovimentacao,
 } from "../../../lib/api/types";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
+import { formatarDataHora } from "../../../lib/formatacao";
 
 const ORIGEM_LABEL: Record<OrigemMovimentacao, string> = {
   RECEBIMENTO: "Recebimento",
@@ -23,11 +25,7 @@ const ORIGEM_LABEL: Record<OrigemMovimentacao, string> = {
 
 type FiltroTipo = "todos" | TipoMovimentacao;
 
-function dataHora(iso: string): string {
-  const [data, hora] = iso.split("T");
-  const [a, m, d] = data.split("-");
-  return `${d}/${m}/${a} ${hora?.slice(0, 5) ?? ""}`;
-}
+const dataHora = formatarDataHora;
 
 export function MovimentacoesEstoque() {
   const [movimentacoes, setMovimentacoes] = useState<MovimentacaoResponse[]>([]);
@@ -99,12 +97,13 @@ export function MovimentacoesEstoque() {
         (m.observacao ?? "").toLowerCase().includes(q))
   );
 
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(filtradas, 10, `${busca}|${tipoFiltro}`);
+
   return (
     <div className="p-6">
       <div className="mb-8 flex items-center justify-between">
         <div>
           <div className="mb-2 flex items-center gap-3">
-            <ArrowLeftRight className="h-8 w-8 text-primary" />
             <h1 className="text-3xl">Movimentações de Estoque</h1>
           </div>
           <p className="text-muted-foreground">
@@ -164,7 +163,7 @@ export function MovimentacoesEstoque() {
                   </td>
                 </tr>
               ) : (
-                filtradas.map((m) => {
+                itensPagina.map((m) => {
                   const entrada = m.tipo === "ENTRADA";
                   return (
                     <tr key={m.id} className="border-b border-border transition-colors hover:bg-accent/50">
@@ -197,6 +196,8 @@ export function MovimentacoesEstoque() {
           </table>
         </div>
       </div>
+
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
 
       {modalAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">

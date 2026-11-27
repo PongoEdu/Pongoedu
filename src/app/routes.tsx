@@ -1,6 +1,8 @@
 import { createBrowserRouter } from "react-router";
 import { Home } from "./components/Home";
 import { Login } from "./components/Login";
+import { EsqueciSenha } from "./components/EsqueciSenha";
+import { DefinirSenha } from "./components/DefinirSenha";
 import { Notificacoes } from "./components/Notificacoes";
 import { MeuPerfil } from "./components/MeuPerfil";
 import { RequireAuth } from "./auth/RequireAuth";
@@ -37,6 +39,15 @@ export const router = createBrowserRouter([
   {
     path: "/login",
     element: <Login />,
+  },
+  {
+    path: "/esqueci-senha",
+    element: <EsqueciSenha />,
+  },
+  {
+    // Link enviado por e-mail: conclusão de cadastro (convite) ou nova senha
+    path: "/definir-senha",
+    element: <DefinirSenha />,
   },
 
   // PROFESSOR

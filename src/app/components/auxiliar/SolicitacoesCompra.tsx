@@ -5,6 +5,7 @@ import { solicitacoesCompraApi } from "../../../lib/api/solicitacoesCompra";
 import { mensagemDeErro } from "../../auth/AuthContext";
 import { BarraFiltros } from "../shared/BarraFiltros";
 import type { SituacaoSolicitacaoCompra, SolicitacaoCompraResponse } from "../../../lib/api/types";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
 
 type Filtro = "todas" | SituacaoSolicitacaoCompra;
 
@@ -67,11 +68,12 @@ export function SolicitacoesCompra() {
 
   const filtradas = solicitacoes.filter((s) => s.produtoNome.toLowerCase().includes(busca.toLowerCase()));
 
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(filtradas, 10, `${filtro}|${busca}`);
+
   return (
     <div className="p-6">
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <ShoppingCart className="w-8 h-8 text-primary" />
           <h1 className="text-3xl">Solicitações de Compra</h1>
         </div>
         <p className="text-muted-foreground">
@@ -125,7 +127,7 @@ export function SolicitacoesCompra() {
                   </td>
                 </tr>
               ) : (
-                filtradas.map((s) => (
+                itensPagina.map((s) => (
                   <tr key={s.id} className="border-b border-border hover:bg-accent/50 transition-colors">
                     <td className="px-6 py-4 font-medium">{s.produtoNome}</td>
                     <td className="px-6 py-4 text-sm">{s.quantidadeEstoque}</td>
@@ -171,6 +173,8 @@ export function SolicitacoesCompra() {
           </table>
         </div>
       </div>
+
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
     </div>
   );
 }

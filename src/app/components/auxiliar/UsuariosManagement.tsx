@@ -1,33 +1,34 @@
 import { useEffect, useState } from "react";
-import { Users, Plus, Search, Edit, Trash2, X } from "lucide-react";
+import { Users, Plus, Search, Mail, Trash2, X, Lock, LockOpen, Send } from "lucide-react";
 import { toast } from "sonner";
 import { usuariosApi } from "../../../lib/api/usuarios";
 import { mensagemDeErro } from "../../auth/AuthContext";
 import type { Perfil, UsuarioResponse } from "../../../lib/api/types";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
 
-interface UsuarioForm {
-  nome: string;
+interface ConviteForm {
   email: string;
-  senha: string;
+  emailConfirmacao: string;
   perfil: Perfil;
-  ativo: boolean;
 }
 
-const emptyForm: UsuarioForm = {
-  nome: "",
+const emptyForm: ConviteForm = {
   email: "",
-  senha: "",
+  emailConfirmacao: "",
   perfil: "PROFESSOR",
-  ativo: true,
 };
+
+const inputClass =
+  "w-full px-4 py-3 rounded-xl border-2 border-border bg-background focus:outline-none focus:border-primary transition-colors disabled:opacity-60";
 
 export function UsuariosManagement() {
   const [usuarios, setUsuarios] = useState<UsuarioResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [modalAberto, setModalAberto] = useState(false);
+  /** Usuário cujo e-mail está sendo trocado; nulo = convidar um novo usuário. */
   const [editando, setEditando] = useState<UsuarioResponse | null>(null);
-  const [form, setForm] = useState<UsuarioForm>(emptyForm);
+  const [form, setForm] = useState<ConviteForm>(emptyForm);
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
@@ -52,43 +53,31 @@ export function UsuariosManagement() {
     setModalAberto(true);
   };
 
-  const abrirEdicao = (usuario: UsuarioResponse) => {
+  const abrirTrocaEmail = (usuario: UsuarioResponse) => {
     setEditando(usuario);
-    setForm({
-      nome: usuario.nome,
-      email: usuario.email,
-      senha: "",
-      perfil: usuario.perfil,
-      ativo: usuario.ativo,
-    });
+    setForm({ email: "", emailConfirmacao: "", perfil: usuario.perfil });
     setModalAberto(true);
   };
 
   const handleSubmit = async () => {
-    if (!form.nome.trim() || !form.email.trim()) return;
-    if (!editando && form.senha.length < 6) {
-      toast.error("A senha deve ter ao menos 6 caracteres.");
+    const email = form.email.trim();
+    const confirmacao = form.emailConfirmacao.trim();
+    if (!email || !confirmacao) {
+      toast.error("Informe o e-mail nos dois campos.");
+      return;
+    }
+    if (email.toLowerCase() !== confirmacao.toLowerCase()) {
+      toast.error("Os e-mails não conferem. Digite o mesmo e-mail nos dois campos.");
       return;
     }
     setSalvando(true);
     try {
       if (editando) {
-        await usuariosApi.atualizar(editando.id, {
-          nome: form.nome,
-          email: form.email,
-          perfil: form.perfil,
-          ativo: form.ativo,
-          senha: form.senha ? form.senha : null,
-        });
-        toast.success("Usuário atualizado com sucesso.");
+        await usuariosApi.alterarEmail(editando.id, { email, emailConfirmacao: confirmacao });
+        toast.success(`E-mail alterado. Um link de cadastro foi enviado para ${email}.`);
       } else {
-        await usuariosApi.criar({
-          nome: form.nome,
-          email: form.email,
-          senha: form.senha,
-          perfil: form.perfil,
-        });
-        toast.success("Usuário cadastrado com sucesso.");
+        await usuariosApi.convidar({ email, emailConfirmacao: confirmacao, perfil: form.perfil });
+        toast.success(`Convite enviado para ${email}. A conta será ativada quando a pessoa criar a senha.`);
       }
       setModalAberto(false);
       fetchUsuarios();
@@ -96,6 +85,25 @@ export function UsuariosManagement() {
       toast.error(mensagemDeErro(err, "Erro ao salvar usuário."));
     } finally {
       setSalvando(false);
+    }
+  };
+
+  const handleReenviar = async (usuario: UsuarioResponse) => {
+    try {
+      await usuariosApi.reenviarConvite(usuario.id);
+      toast.success(`Novo link enviado para ${usuario.email}.`);
+    } catch (err) {
+      toast.error(mensagemDeErro(err, "Erro ao reenviar o convite."));
+    }
+  };
+
+  const handleDesbloquear = async (usuario: UsuarioResponse) => {
+    try {
+      await usuariosApi.desbloquear(usuario.id);
+      toast.success(`Conta de "${usuario.nome}" desbloqueada.`);
+      fetchUsuarios();
+    } catch (err) {
+      toast.error(mensagemDeErro(err, "Erro ao desbloquear usuário."));
     }
   };
 
@@ -116,16 +124,17 @@ export function UsuariosManagement() {
       u.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(filtrados, 10, searchTerm);
+
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-8">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <Users className="w-8 h-8 text-primary" />
             <h1 className="text-3xl">Usuários</h1>
           </div>
           <p className="text-muted-foreground">
-            Cadastre e gerencie os usuários do sistema (professores e auxiliares)
+            Cadastre o e-mail de professores e auxiliares: cada pessoa cria a própria senha pelo link recebido
           </p>
         </div>
         <button
@@ -174,9 +183,15 @@ export function UsuariosManagement() {
                   </td>
                 </tr>
               ) : (
-                filtrados.map((usuario) => (
+                itensPagina.map((usuario) => (
                   <tr key={usuario.id} className="border-b border-border hover:bg-accent/50 transition-colors">
-                    <td className="px-6 py-4">{usuario.nome}</td>
+                    <td className="px-6 py-4">
+                      {usuario.pendente ? (
+                        <span className="text-muted-foreground italic">Aguardando cadastro</span>
+                      ) : (
+                        usuario.nome
+                      )}
+                    </td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{usuario.email}</td>
                     <td className="px-6 py-4">
                       <span className="px-3 py-1 rounded-full text-xs border bg-accent">
@@ -184,24 +199,53 @@ export function UsuariosManagement() {
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs border ${
-                          usuario.ativo
-                            ? "bg-green-100 text-green-700 border-green-200"
-                            : "bg-gray-100 text-gray-600 border-gray-200"
-                        }`}
-                      >
-                        {usuario.ativo ? "Ativo" : "Inativo"}
-                      </span>
+                      {usuario.pendente ? (
+                        <span className="px-3 py-1 rounded-full text-xs border bg-amber-100 text-amber-700 border-amber-200">
+                          Pendente
+                        </span>
+                      ) : (
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs border ${
+                            usuario.ativo
+                              ? "bg-green-100 text-green-700 border-green-200"
+                              : "bg-gray-100 text-gray-600 border-gray-200"
+                          }`}
+                        >
+                          {usuario.ativo ? "Ativo" : "Inativo"}
+                        </span>
+                      )}
+                      {usuario.bloqueado && (
+                        <span className="ml-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs border bg-red-100 text-red-700 border-red-200">
+                          <Lock size={12} /> Bloqueado
+                        </span>
+                      )}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex gap-2">
+                        {usuario.pendente && (
+                          <button
+                            onClick={() => handleReenviar(usuario)}
+                            className="p-2 hover:bg-accent rounded-lg transition-colors text-primary"
+                            title="Reenviar link de cadastro"
+                          >
+                            <Send size={16} />
+                          </button>
+                        )}
+                        {usuario.bloqueado && (
+                          <button
+                            onClick={() => handleDesbloquear(usuario)}
+                            className="p-2 hover:bg-accent rounded-lg transition-colors text-green-700"
+                            title="Desbloquear conta"
+                          >
+                            <LockOpen size={16} />
+                          </button>
+                        )}
                         <button
-                          onClick={() => abrirEdicao(usuario)}
+                          onClick={() => abrirTrocaEmail(usuario)}
                           className="p-2 hover:bg-accent rounded-lg transition-colors text-primary"
-                          title="Editar"
+                          title="Alterar e-mail"
                         >
-                          <Edit size={16} />
+                          <Mail size={16} />
                         </button>
                         <button
                           onClick={() => handleRemover(usuario)}
@@ -220,81 +264,78 @@ export function UsuariosManagement() {
         </div>
       </div>
 
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
+
       {modalAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setModalAberto(false)} />
           <div className="relative bg-card border-2 border-border rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b-2 border-border">
-              <h2 className="text-xl font-semibold">{editando ? "Editar Usuário" : "Novo Usuário"}</h2>
+              <h2 className="text-xl font-semibold">{editando ? "Alterar e-mail" : "Novo Usuário"}</h2>
               <button onClick={() => setModalAberto(false)} className="p-2 hover:bg-accent rounded-lg transition-colors">
                 <X size={20} />
               </button>
             </div>
 
             <div className="p-6 space-y-5">
-              <div>
-                <label className="block text-sm font-medium mb-1.5">
-                  Nome <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={form.nome}
-                  onChange={(e) => setForm((p) => ({ ...p, nome: e.target.value }))}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-border bg-background focus:outline-none focus:border-primary transition-colors"
-                />
-              </div>
+              {editando ? (
+                <div className="rounded-xl border-2 border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                  Ao trocar o e-mail de <strong>{editando.email}</strong>, a conta fica pendente: a senha atual deixa de
+                  valer e um novo link será enviado para o novo e-mail, onde a pessoa cria uma nova senha. O histórico é
+                  mantido.
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Informe apenas o e-mail. Enviaremos um link para a pessoa informar o nome e criar a senha — a conta só é
+                  ativada depois disso.
+                </p>
+              )}
 
               <div>
                 <label className="block text-sm font-medium mb-1.5">
-                  E-mail <span className="text-red-500">*</span>
+                  {editando ? "Novo e-mail" : "E-mail"} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-border bg-background focus:outline-none focus:border-primary transition-colors"
+                  className={inputClass}
+                  autoFocus
+                  maxLength={150}
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium mb-1.5">
-                  Senha {editando ? "(deixe em branco para manter)" : <span className="text-red-500">*</span>}
+                  Confirme o e-mail <span className="text-red-500">*</span>
                 </label>
                 <input
-                  type="password"
-                  value={form.senha}
-                  onChange={(e) => setForm((p) => ({ ...p, senha: e.target.value }))}
-                  placeholder="Mínimo 6 caracteres"
-                  className="w-full px-4 py-3 rounded-xl border-2 border-border bg-background focus:outline-none focus:border-primary transition-colors"
+                  type="email"
+                  value={form.emailConfirmacao}
+                  onChange={(e) => setForm((p) => ({ ...p, emailConfirmacao: e.target.value }))}
+                  onPaste={(e) => e.preventDefault()}
+                  placeholder="Digite o e-mail novamente"
+                  className={inputClass}
+                  maxLength={150}
                 />
+                {form.emailConfirmacao && form.email.trim().toLowerCase() !== form.emailConfirmacao.trim().toLowerCase() && (
+                  <p className="mt-1.5 text-sm text-red-600">Os e-mails não conferem.</p>
+                )}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              {!editando && (
                 <div>
                   <label className="block text-sm font-medium mb-1.5">Perfil</label>
                   <select
                     value={form.perfil}
                     onChange={(e) => setForm((p) => ({ ...p, perfil: e.target.value as Perfil }))}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-border bg-background focus:outline-none focus:border-primary transition-colors appearance-none cursor-pointer"
+                    className={`${inputClass} appearance-none cursor-pointer`}
                   >
                     <option value="PROFESSOR">Professor</option>
                     <option value="AUXILIAR_LABORATORIO">Auxiliar de Laboratório</option>
                   </select>
                 </div>
-                {editando && (
-                  <div>
-                    <label className="block text-sm font-medium mb-1.5">Status</label>
-                    <select
-                      value={form.ativo ? "ativo" : "inativo"}
-                      onChange={(e) => setForm((p) => ({ ...p, ativo: e.target.value === "ativo" }))}
-                      className="w-full px-4 py-3 rounded-xl border-2 border-border bg-background focus:outline-none focus:border-primary transition-colors appearance-none cursor-pointer"
-                    >
-                      <option value="ativo">Ativo</option>
-                      <option value="inativo">Inativo</option>
-                    </select>
-                  </div>
-                )}
-              </div>
+              )}
             </div>
 
             <div className="flex justify-end gap-3 p-6 border-t-2 border-border">
@@ -309,7 +350,7 @@ export function UsuariosManagement() {
                 disabled={salvando}
                 className="px-6 py-3 bg-primary text-primary-foreground rounded-xl hover:scale-105 transition-transform shadow-lg disabled:opacity-60"
               >
-                {salvando ? "Salvando..." : editando ? "Salvar Alterações" : "Cadastrar"}
+                {salvando ? "Enviando..." : editando ? "Alterar e enviar link" : "Enviar convite"}
               </button>
             </div>
           </div>

@@ -11,7 +11,6 @@ export function ModulePlaceholder({ icon: Icon, title, description }: ModulePlac
     <div className="p-6">
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <Icon className="w-8 h-8 text-primary" />
           <h1 className="text-3xl">{title}</h1>
         </div>
         <p className="text-muted-foreground">{description}</p>

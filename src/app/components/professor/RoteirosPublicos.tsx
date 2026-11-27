@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { roteirosApi } from "../../../lib/api/roteiros";
 import { mensagemDeErro, useAuth } from "../../auth/AuthContext";
 import type { RoteiroResponse } from "../../../lib/api/types";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
 
 export function RoteirosPublicos() {
   const { usuario } = useAuth();
@@ -58,11 +59,12 @@ export function RoteirosPublicos() {
       r.professorNome.toLowerCase().includes(termo)
   );
 
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(filtrados, 10, `${searchTerm}|${somenteFavoritos}`);
+
   return (
     <div className="p-6">
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <Globe className="w-8 h-8 text-primary" />
           <h1 className="text-3xl">Roteiros Públicos</h1>
         </div>
         <p className="text-muted-foreground">
@@ -119,7 +121,7 @@ export function RoteirosPublicos() {
                   </td>
                 </tr>
               ) : (
-                filtrados.map((r) => (
+                itensPagina.map((r) => (
                   <tr key={r.id} className="border-b border-border hover:bg-accent/50 transition-colors">
                     <td className="px-4 py-4">
                       {r.professorId === usuario?.id ? (
@@ -159,6 +161,8 @@ export function RoteirosPublicos() {
           </table>
         </div>
       </div>
+
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
     </div>
   );
 }

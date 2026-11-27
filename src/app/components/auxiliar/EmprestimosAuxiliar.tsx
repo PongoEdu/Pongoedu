@@ -5,6 +5,8 @@ import { emprestimosApi } from "../../../lib/api/emprestimos";
 import { mensagemDeErro } from "../../auth/AuthContext";
 import { BarraFiltros } from "../shared/BarraFiltros";
 import type { EmprestimoResponse, SituacaoEmprestimo } from "../../../lib/api/types";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
+import { formatarPeriodo } from "../../../lib/formatacao";
 
 type Filtro = "todos" | SituacaoEmprestimo;
 
@@ -58,11 +60,12 @@ export function EmprestimosAuxiliar() {
     return !q || e.produtoNome.toLowerCase().includes(q) || e.professorNome.toLowerCase().includes(q);
   });
 
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(filtrados, 10, `${filtro}|${busca}`);
+
   return (
     <div className="p-6">
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <HandCoins className="w-8 h-8 text-primary" />
           <h1 className="text-3xl">Empréstimos</h1>
         </div>
         <p className="text-muted-foreground">Atenda, controle a retirada e a devolução de equipamentos</p>
@@ -114,12 +117,12 @@ export function EmprestimosAuxiliar() {
                   </td>
                 </tr>
               ) : (
-                filtrados.map((e) => (
+                itensPagina.map((e) => (
                   <tr key={e.id} className="border-b border-border hover:bg-accent/50 transition-colors">
                     <td className="px-6 py-4 font-medium">{e.produtoNome}</td>
                     <td className="px-6 py-4 text-sm">{e.professorNome}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {e.dataInicio} – {e.dataFim}
+                      {formatarPeriodo(e.dataInicio, e.dataFim)}
                     </td>
                     <td className="px-6 py-4">
                       <span className={`px-3 py-1 rounded-full text-xs font-medium border ${situacaoBadge[e.situacao].color}`}>
@@ -188,6 +191,8 @@ export function EmprestimosAuxiliar() {
           </table>
         </div>
       </div>
+
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
     </div>
   );
 }

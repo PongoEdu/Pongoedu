@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { FlaskConical, Shield, BookOpen, Bell } from "lucide-react";
+import { Link } from "react-router";
+import { FlaskConical, CalendarDays, BookOpen, Bell } from "lucide-react";
 import { BrandLogo } from "./mascot-logo";
 import { FeatureCard } from "./feature-card";
 import { FundoDecorativo } from "./shared/FundoDecorativo";
@@ -27,7 +27,6 @@ function paraAgendamentos(itens: OcupacaoPublica[]): AgendamentoResponse[] {
 }
 
 export function Home() {
-  const navigate = useNavigate();
   const [agenda, setAgenda] = useState<AgendamentoResponse[]>([]);
 
   const carregarSemana = useCallback((inicio: string, fim: string) => {
@@ -65,9 +64,9 @@ export function Home() {
           </p>
         </div>
 
-        {/* Somente a agenda (e o botão Entrar) levam ao login */}
-        <div className="mb-3 cursor-pointer" onClick={() => navigate("/login")}>
-          <CalendarioSemanal agendamentos={agenda} anonimo onSemana={carregarSemana} onSelecionar={() => navigate("/login")} />
+        {/* Visão pública: só a ocupação, sem interação nos blocos (apenas navegar entre as semanas) */}
+        <div className="mb-3">
+          <CalendarioSemanal agendamentos={agenda} anonimo somenteLeitura onSemana={carregarSemana} />
         </div>
         <p className="mb-10 sm:mb-14 text-center text-xs text-muted-foreground">
           Ocupação atualizada em tempo real. Entre para reservar a sua prática.
@@ -80,24 +79,28 @@ export function Home() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           <FeatureCard
-            icon={Shield}
-            title="Conformidade"
-            description="Atenda normas ABNT e ANVISA com alertas automáticos"
+            to="/login"
+            icon={CalendarDays}
+            title="Agenda dos Laboratórios"
+            description="Consulte a ocupação dos laboratórios e agende suas práticas"
             color="purple"
           />
           <FeatureCard
+            to="/login"
             icon={BookOpen}
             title="Roteiros Pedagógicos"
             description="Vincule práticas ao estoque para planejamento eficiente"
             color="green"
           />
           <FeatureCard
+            to="/login"
             icon={Bell}
             title="Alertas Inteligentes"
-            description="Notificações de vencimento, estoque baixo e temperatura"
+            description="Notificações de vencimento de lotes e de estoque baixo"
             color="purple"
           />
           <FeatureCard
+            to="/login"
             icon={FlaskConical}
             title="Histórico Completo"
             description="Rastreie cada movimentação com responsável e finalidade"

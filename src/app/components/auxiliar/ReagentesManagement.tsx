@@ -5,6 +5,7 @@ import { CadastrarReagenteModal } from "../components/reagentes/CadastrarReagent
 import { produtosApi } from "../../../lib/api/produtos";
 import { categoriasApi } from "../../../lib/api/categorias";
 import { mensagemDeErro } from "../../auth/AuthContext";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
 import type { CategoriaResponse, ProdutoRequest, ProdutoResponse, StatusEstoque } from "../../../lib/api/types";
 
 type FiltroStatus = "todos" | StatusEstoque;
@@ -96,12 +97,17 @@ export function ReagentesManagement() {
     return matchesSearch && matchesCategoria && matchesStatus;
   });
 
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(
+    filteredProdutos,
+    10,
+    `${searchTerm}|${categoriaFiltro}|${statusFiltro}`
+  );
+
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-8">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <TestTube className="w-8 h-8 text-primary" />
             <h1 className="text-3xl">Produtos</h1>
           </div>
           <p className="text-muted-foreground">
@@ -115,6 +121,33 @@ export function ReagentesManagement() {
           <Plus size={20} />
           <span>Novo Produto</span>
         </button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div className="bg-green-50 border-2 border-green-200 rounded-xl p-4">
+          <p className="text-sm text-green-600 mb-1">Disponível</p>
+          <p className="text-2xl font-bold text-green-700">
+            {produtos.filter((p) => p.statusEstoque === "DISPONIVEL").length}
+          </p>
+        </div>
+        <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4">
+          <p className="text-sm text-yellow-600 mb-1">Baixo</p>
+          <p className="text-2xl font-bold text-yellow-700">
+            {produtos.filter((p) => p.statusEstoque === "BAIXO").length}
+          </p>
+        </div>
+        <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4">
+          <p className="text-sm text-red-600 mb-1">Crítico</p>
+          <p className="text-2xl font-bold text-red-700">
+            {produtos.filter((p) => p.statusEstoque === "CRITICO").length}
+          </p>
+        </div>
+        <div className="bg-gray-50 border-2 border-gray-200 rounded-xl p-4">
+          <p className="text-sm text-gray-600 mb-1">Esgotado</p>
+          <p className="text-2xl font-bold text-gray-700">
+            {produtos.filter((p) => p.statusEstoque === "ESGOTADO").length}
+          </p>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
@@ -197,7 +230,7 @@ export function ReagentesManagement() {
                   </td>
                 </tr>
               ) : (
-                filteredProdutos.map((produto) => {
+                itensPagina.map((produto) => {
                   const status = getStatusBadge(produto.statusEstoque);
                   return (
                     <tr key={produto.id} className="border-b border-border hover:bg-accent/50 transition-colors">
@@ -249,32 +282,7 @@ export function ReagentesManagement() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
-        <div className="bg-green-50 border-2 border-green-200 rounded-xl p-4">
-          <p className="text-sm text-green-600 mb-1">Disponível</p>
-          <p className="text-2xl font-bold text-green-700">
-            {produtos.filter((p) => p.statusEstoque === "DISPONIVEL").length}
-          </p>
-        </div>
-        <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4">
-          <p className="text-sm text-yellow-600 mb-1">Baixo</p>
-          <p className="text-2xl font-bold text-yellow-700">
-            {produtos.filter((p) => p.statusEstoque === "BAIXO").length}
-          </p>
-        </div>
-        <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4">
-          <p className="text-sm text-red-600 mb-1">Crítico</p>
-          <p className="text-2xl font-bold text-red-700">
-            {produtos.filter((p) => p.statusEstoque === "CRITICO").length}
-          </p>
-        </div>
-        <div className="bg-gray-50 border-2 border-gray-200 rounded-xl p-4">
-          <p className="text-sm text-gray-600 mb-1">Esgotado</p>
-          <p className="text-2xl font-bold text-gray-700">
-            {produtos.filter((p) => p.statusEstoque === "ESGOTADO").length}
-          </p>
-        </div>
-      </div>
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
 
       <CadastrarReagenteModal
         isOpen={modalAberto}

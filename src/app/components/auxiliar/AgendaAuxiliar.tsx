@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { agendamentosApi } from "../../../lib/api/agendamentos";
 import { mensagemDeErro } from "../../auth/AuthContext";
 import { AlternadorVisao, CalendarioSemanal, ModalAgendamento } from "../agenda/CalendarioSemanal";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
 import type { AgendamentoResponse, SituacaoAgendamento } from "../../../lib/api/types";
+import { formatarData, formatarIntervaloHoras } from "../../../lib/formatacao";
 
 const situacaoBadge: Record<SituacaoAgendamento, { label: string; color: string }> = {
   AGENDADO: { label: "Agendado", color: "bg-blue-100 text-blue-700 border-blue-200" },
@@ -36,12 +38,15 @@ export function AgendaAuxiliar() {
     }
   };
 
+  const [filtroSituacao, setFiltroSituacao] = useState<"todas" | SituacaoAgendamento>("todas");
+  const filtrados = agendamentos.filter((a) => filtroSituacao === "todas" || a.situacao === filtroSituacao);
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(filtrados, 10, filtroSituacao);
+
   return (
     <div className="p-6">
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
        <div>
         <div className="flex items-center gap-3 mb-2">
-          <CalendarCheck className="w-8 h-8 text-primary" />
           <h1 className="text-3xl">Agenda</h1>
         </div>
         <p className="text-muted-foreground">Visualize todos os agendamentos de práticas solicitados pelos professores.</p>
@@ -57,6 +62,27 @@ export function AgendaAuxiliar() {
           onSelecionar={setSelecionado}
         />
       ) : (
+        <>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Exibindo {filtrados.length} de {agendamentos.length} agendamentos
+          </p>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Situação
+            <select
+              value={filtroSituacao}
+              onChange={(e) => setFiltroSituacao(e.target.value as "todas" | SituacaoAgendamento)}
+              className="min-w-[180px] cursor-pointer rounded-xl border-2 border-border bg-background px-4 py-2.5 text-foreground transition-colors focus:border-primary focus:outline-none"
+            >
+              <option value="todas">Todas as situações</option>
+              {(Object.keys(situacaoBadge) as SituacaoAgendamento[]).map((k) => (
+                <option key={k} value={k}>
+                  {situacaoBadge[k].label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <div className="bg-card border-2 border-border rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -78,18 +104,18 @@ export function AgendaAuxiliar() {
                       Carregando...
                     </td>
                   </tr>
-                ) : agendamentos.length === 0 ? (
+                ) : filtrados.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
                       Nenhum agendamento encontrado
                     </td>
                   </tr>
                 ) : (
-                  agendamentos.map((a) => (
+                  itensPagina.map((a) => (
                     <tr key={a.id} className="border-b border-border hover:bg-accent/50 transition-colors">
-                      <td className="px-6 py-4 text-sm">{a.data}</td>
+                      <td className="px-6 py-4 text-sm">{formatarData(a.data)}</td>
                       <td className="px-6 py-4 text-sm text-muted-foreground">
-                        {a.horaInicio} – {a.horaFim}
+                        {formatarIntervaloHoras(a.horaInicio, a.horaFim)}
                       </td>
                       <td className="px-6 py-4 text-sm">{a.professorNome}</td>
                       <td className="px-6 py-4 text-sm">{a.laboratorioNome}</td>
@@ -117,6 +143,8 @@ export function AgendaAuxiliar() {
             </table>
           </div>
         </div>
+        <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
+        </>
       )}
 
       {selecionado && (

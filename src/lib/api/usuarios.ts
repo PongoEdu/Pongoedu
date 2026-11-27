@@ -1,9 +1,13 @@
 import { apiRequest } from "./http";
-import type { AtualizarUsuarioRequest, CriarUsuarioRequest, Perfil, UsuarioResponse } from "./types";
+import type { AlterarEmailUsuarioRequest, ConvidarUsuarioRequest, Perfil, UsuarioResponse } from "./types";
 
 export const usuariosApi = {
-  criar(payload: CriarUsuarioRequest): Promise<UsuarioResponse> {
+  /** Cadastra só o e-mail: a conta fica pendente até a pessoa criar a senha pelo link recebido. */
+  convidar(payload: ConvidarUsuarioRequest): Promise<UsuarioResponse> {
     return apiRequest<UsuarioResponse>("/usuarios", { method: "POST", body: payload });
+  },
+  reenviarConvite(id: number): Promise<UsuarioResponse> {
+    return apiRequest<UsuarioResponse>(`/usuarios/${id}/reenviar-convite`, { method: "POST" });
   },
   listar(perfil?: Perfil): Promise<UsuarioResponse[]> {
     return apiRequest<UsuarioResponse[]>("/usuarios", { query: { perfil } });
@@ -11,8 +15,12 @@ export const usuariosApi = {
   buscar(id: number): Promise<UsuarioResponse> {
     return apiRequest<UsuarioResponse>(`/usuarios/${id}`);
   },
-  atualizar(id: number, payload: AtualizarUsuarioRequest): Promise<UsuarioResponse> {
-    return apiRequest<UsuarioResponse>(`/usuarios/${id}`, { method: "PUT", body: payload });
+  /** Única alteração cadastral do auxiliar; a conta volta a pendente e recebe novo convite. */
+  alterarEmail(id: number, payload: AlterarEmailUsuarioRequest): Promise<UsuarioResponse> {
+    return apiRequest<UsuarioResponse>(`/usuarios/${id}/email`, { method: "PUT", body: payload });
+  },
+  desbloquear(id: number): Promise<UsuarioResponse> {
+    return apiRequest<UsuarioResponse>(`/usuarios/${id}/desbloquear`, { method: "PUT" });
   },
   remover(id: number): Promise<UsuarioResponse> {
     return apiRequest<UsuarioResponse>(`/usuarios/${id}`, { method: "DELETE" });

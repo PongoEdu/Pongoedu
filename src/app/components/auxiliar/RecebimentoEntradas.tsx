@@ -13,6 +13,8 @@ import type {
   RecebimentoResponse,
   TipoEntrada,
 } from "../../../lib/api/types";
+import { Paginacao, usePaginacao } from "../shared/Paginacao";
+import { formatarData } from "../../../lib/formatacao";
 
 interface ItemForm extends ItemRecebimentoRequest {
   key: string;
@@ -115,12 +117,13 @@ export function RecebimentoEntradas() {
     return matchBusca && (tipoFiltro === "todos" || r.tipoEntrada === tipoFiltro);
   });
 
+  const { pagina, setPagina, totalPaginas, itensPagina, total, tamanho } = usePaginacao(filtrados, 10, `${busca}|${tipoFiltro}`);
+
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-8">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <Truck className="w-8 h-8 text-primary" />
             <h1 className="text-3xl">Entradas</h1>
           </div>
           <p className="text-muted-foreground">Registre e acompanhe o recebimento de materiais</p>
@@ -178,9 +181,9 @@ export function RecebimentoEntradas() {
                   </td>
                 </tr>
               ) : (
-                filtrados.map((r) => (
+                itensPagina.map((r) => (
                   <tr key={r.id} className="border-b border-border hover:bg-accent/50 transition-colors">
-                    <td className="px-6 py-4 text-sm">{r.dataRecebimento}</td>
+                    <td className="px-6 py-4 text-sm">{formatarData(r.dataRecebimento)}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">
                       {r.tipoEntrada === "NOTA_FISCAL" ? "Nota Fiscal" : "Código do Sistema"}
                     </td>
@@ -195,6 +198,8 @@ export function RecebimentoEntradas() {
           </table>
         </div>
       </div>
+
+      <Paginacao pagina={pagina} totalPaginas={totalPaginas} total={total} tamanho={tamanho} onChange={setPagina} />
 
       {modalAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
