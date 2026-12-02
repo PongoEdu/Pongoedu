@@ -6,6 +6,7 @@ import { preparacoesApi } from "../../../lib/api/preparacoes";
 import { ApiError } from "../../../lib/api/http";
 import { mensagemDeErro } from "../../auth/AuthContext";
 import type { PreparacaoResponse } from "../../../lib/api/types";
+import { formatarDataHora } from "../../../lib/formatacao";
 
 const ROTA_AGENDA = "/auxiliar/agendamentos/agenda";
 
@@ -85,7 +86,7 @@ export function PrepararPratica() {
           ? "Preparação concluída e materiais baixados do estoque."
           : "Preparação concluída com pendências registradas."
       );
-      // Concluída: volta direto para a agenda.
+      // Concluída: volta direto para a agenda, que recarrega e mostra a prática como "Preparado".
       navigate(ROTA_AGENDA);
     } catch (err) {
       toast.error(mensagemDeErro(err, "Erro ao concluir preparação."));
@@ -131,6 +132,31 @@ export function PrepararPratica() {
         </div>
         <p className="text-muted-foreground">Confira o checklist de materiais antes da aula</p>
       </div>
+
+      {finalizada && (
+        <div
+          role="status"
+          className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-green-200 bg-green-50 px-5 py-4"
+        >
+          <div className="flex items-start gap-3">
+            <CheckCircle2 size={26} className="mt-0.5 flex-shrink-0 text-green-600" />
+            <div>
+              <p className="font-semibold text-green-800">Preparação concluída</p>
+              <p className="text-sm text-green-700">
+                {preparacao.dataConclusao ? `Finalizada em ${formatarDataHora(preparacao.dataConclusao)}` : "Finalizada"}
+                {preparacao.auxiliarNome ? ` por ${preparacao.auxiliarNome}` : ""}. Os materiais foram baixados do estoque
+                e a prática aparece como <strong>Preparado</strong> na agenda.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => navigate(ROTA_AGENDA)}
+            className="rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-green-700"
+          >
+            Voltar à agenda
+          </button>
+        </div>
+      )}
 
       <div className="bg-card border-2 border-border rounded-2xl overflow-hidden mb-6">
         {preparacao.itens.length === 0 ? (

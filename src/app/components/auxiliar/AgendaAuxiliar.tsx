@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { CalendarCheck, ClipboardCheck } from "lucide-react";
 import { toast } from "sonner";
 import { agendamentosApi } from "../../../lib/api/agendamentos";
+import { useAtualizacaoAutomatica } from "../../../lib/useAtualizacaoAutomatica";
 import { mensagemDeErro } from "../../auth/AuthContext";
 import { AlternadorVisao, CalendarioSemanal, ModalAgendamento } from "../agenda/CalendarioSemanal";
 import { Paginacao, usePaginacao } from "../shared/Paginacao";
@@ -37,6 +38,18 @@ export function AgendaAuxiliar() {
       setLoading(false);
     }
   };
+
+  // Atualiza a agenda sozinha (a situação muda quando o auxiliar conclui o preparo, por exemplo).
+  const atualizarEmSegundoPlano = async () => {
+    try {
+      const dados = await agendamentosApi.listar();
+      setAgendamentos(dados);
+      setSelecionado((atual) => (atual ? dados.find((a) => a.id === atual.id) ?? atual : atual));
+    } catch {
+      // silencioso: a próxima tentativa roda sozinha
+    }
+  };
+  useAtualizacaoAutomatica(atualizarEmSegundoPlano);
 
   const [filtroSituacao, setFiltroSituacao] = useState<"todas" | SituacaoAgendamento>("todas");
   const filtrados = agendamentos.filter((a) => filtroSituacao === "todas" || a.situacao === filtroSituacao);

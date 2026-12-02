@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { CalendarCheck, Plus, X, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { agendamentosApi } from "../../../lib/api/agendamentos";
+import { useAtualizacaoAutomatica } from "../../../lib/useAtualizacaoAutomatica";
 import { laboratoriosApi } from "../../../lib/api/laboratorios";
 import { roteirosApi } from "../../../lib/api/roteiros";
 import { mensagemDeErro } from "../../auth/AuthContext";
@@ -126,6 +127,18 @@ export function AgendaProfessor() {
     }
   };
 
+  // Atualiza a agenda sozinha (a situação muda quando o auxiliar conclui o preparo, por exemplo).
+  const atualizarEmSegundoPlano = async () => {
+    try {
+      const dados = await agendamentosApi.listar();
+      setAgendamentos(dados);
+      setSelecionado((atual) => (atual ? dados.find((a) => a.id === atual.id) ?? atual : atual));
+    } catch {
+      // silencioso: a próxima tentativa roda sozinha
+    }
+  };
+  useAtualizacaoAutomatica(atualizarEmSegundoPlano);
+
   const cancelar = async (id: number) => {
     if (!confirm("Cancelar este agendamento?")) return;
     try {
@@ -136,6 +149,8 @@ export function AgendaProfessor() {
       toast.error(mensagemDeErro(err, "Erro ao cancelar agendamento."));
     }
   };
+
+  const roteiroEscolhido = roteiros.find((r) => r.id === form.roteiroId);
 
   const [filtroSituacao, setFiltroSituacao] = useState<"todas" | SituacaoAgendamento>("todas");
   const filtrados = agendamentos.filter((a) => filtroSituacao === "todas" || a.situacao === filtroSituacao);
@@ -317,6 +332,40 @@ export function AgendaProfessor() {
                   ))}
                 </select>
               </div>
+
+              {roteiroEscolhido && (
+                <div className="rounded-xl border-2 border-border bg-accent/40 p-4">
+                  <p className="mb-3 text-sm font-medium">
+                    Itens do roteiro ({roteiroEscolhido.materiais.length})
+                  </p>
+                  {roteiroEscolhido.materiais.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Este roteiro não possui materiais cadastrados.</p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {roteiroEscolhido.materiais.map((m) => (
+                        <li key={m.id} className="flex items-center justify-between gap-3 text-sm">
+                          <span>
+                            {m.produtoNome}
+                            <span className="text-muted-foreground">
+                              {" "}
+                              · necessário: {m.quantidadeNecessaria} · disponível: {m.quantidadeDisponivel}
+                            </span>
+                          </span>
+                          {m.vencido ? (
+                            <span className="shrink-0 rounded-full border border-red-200 bg-red-100 px-2 py-0.5 text-xs text-red-600">
+                              Vencido
+                            </span>
+                          ) : !m.disponivel ? (
+                            <span className="shrink-0 rounded-full border border-yellow-200 bg-yellow-100 px-2 py-0.5 text-xs text-yellow-700">
+                              Indisponível
+                            </span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
 
               <div className="grid grid-cols-3 gap-4">
                 <div>

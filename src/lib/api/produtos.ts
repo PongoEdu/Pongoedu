@@ -29,7 +29,8 @@ export const produtosApi = {
   atualizar(id: number, payload: ProdutoRequest): Promise<ProdutoResponse> {
     return apiRequest<ProdutoResponse>(`/produtos/${id}`, { method: "PUT", body: payload });
   },
-  remover(id: number): Promise<ProdutoResponse> {
-    return apiRequest<ProdutoResponse>(`/produtos/${id}`, { method: "DELETE" });
+  /** Produtos não são excluídos: apenas inativados (o histórico é preservado). */
+  inativar(id: number): Promise<ProdutoResponse> {
+    return apiRequest<ProdutoResponse>(`/produtos/${id}/inativar`, { method: "PUT" });
   },
 };

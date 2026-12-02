@@ -288,13 +288,13 @@ export function RoteirosManagement() {
               <h2 className="text-xl font-semibold">{editando ? "Editar Roteiro" : "Novo Roteiro"}</h2>
               <div className="flex items-center gap-2">
                 {!editando && (
-                  <button
-                    onClick={() => setIaAberta(true)}
-                    className="px-3 py-1.5 rounded-lg border-2 border-primary/30 text-primary text-sm flex items-center gap-1.5 hover:bg-primary/10"
+                  <Link
+                    to="/professor/roteiros/ia"
+                    className="px-3 py-1.5 rounded-lg border-2 border-primary/30 text-primary text-sm flex items-center gap-1.5 no-underline hover:bg-primary/10"
                   >
                     <Sparkles size={14} />
                     Sugerir com IA
-                  </button>
+                  </Link>
                 )}
                 <button onClick={() => setModalAberto(false)} className="p-2 hover:bg-accent rounded-lg transition-colors">
                   <X size={20} />

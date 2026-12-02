@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { TestTube, Plus, Search, Edit, Trash2, Filter } from "lucide-react";
+import { TestTube, Plus, Search, Edit, Ban, Filter } from "lucide-react";
 import { toast } from "sonner";
 import { CadastrarReagenteModal } from "../components/reagentes/CadastrarReagenteModal";
 import { produtosApi } from "../../../lib/api/produtos";
@@ -74,14 +74,14 @@ export function ReagentesManagement() {
     fetchDados();
   };
 
-  const handleRemover = async (produto: ProdutoResponse) => {
-    if (!confirm(`Remover o produto "${produto.nome}"?`)) return;
+  const handleInativar = async (produto: ProdutoResponse) => {
+    if (!confirm(`Inativar o produto "${produto.nome}"? Ele deixará de aparecer nas listagens, mas o histórico é mantido.`)) return;
     try {
-      await produtosApi.remover(produto.id);
-      toast.success("Produto removido (ou inativado, se houver movimentações).");
+      await produtosApi.inativar(produto.id);
+      toast.success("Produto inativado.");
       fetchDados();
     } catch (err) {
-      toast.error(mensagemDeErro(err, "Erro ao remover produto."));
+      toast.error(mensagemDeErro(err, "Erro ao inativar produto."));
     }
   };
 
@@ -265,11 +265,11 @@ export function ReagentesManagement() {
                             <Edit size={16} />
                           </button>
                           <button
-                            onClick={() => handleRemover(produto)}
+                            onClick={() => handleInativar(produto)}
                             className="p-2 hover:bg-accent rounded-lg transition-colors text-red-600"
-                            title="Excluir"
+                            title="Inativar"
                           >
-                            <Trash2 size={16} />
+                            <Ban size={16} />
                           </button>
                         </div>
                       </td>

@@ -11,6 +11,7 @@ import { ProfessorLayout } from "./components/professor/ProfessorLayout";
 import { Dashboard } from "./components/professor/Dashboard";
 import { RoteirosManagement } from "./components/professor/RoteirosManagement";
 import { RoteirosPublicos } from "./components/professor/RoteirosPublicos";
+import { SugestaoIaEmDesenvolvimento } from "./components/professor/SugestaoIaEmDesenvolvimento";
 import { AgendaProfessor } from "./components/professor/AgendaProfessor";
 import { MeusEmprestimos } from "./components/professor/MeusEmprestimos";
 
@@ -86,6 +87,10 @@ export const router = createBrowserRouter([
       {
         path: "roteiros/publicos",
         element: <RoteirosPublicos />,
+      },
+      {
+        path: "roteiros/ia",
+        element: <SugestaoIaEmDesenvolvimento />,
       },
       {
         path: "agendamentos/reservas",
