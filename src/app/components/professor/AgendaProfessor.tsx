@@ -25,6 +25,9 @@ const situacaoBadge: Record<SituacaoAgendamento, { label: string; color: string 
   CANCELADO: { label: "Cancelado", color: "bg-gray-100 text-gray-600 border-gray-200" },
 };
 
+/** Horário de fechamento do laboratório: nenhuma reserva pode terminar depois disso. */
+const HORA_LIMITE = "17:00";
+
 export function AgendaProfessor() {
   const [searchParams] = useSearchParams();
   const [agendamentos, setAgendamentos] = useState<AgendamentoResponse[]>([]);
@@ -105,6 +108,14 @@ export function AgendaProfessor() {
   const handleSubmit = async () => {
     if (!form.laboratorioId || !form.roteiroId) {
       toast.error("Selecione o laboratório e o roteiro.");
+      return;
+    }
+    if (form.horaInicio >= form.horaFim) {
+      toast.error("O horário de início deve ser anterior ao de fim.");
+      return;
+    }
+    if (form.horaFim > HORA_LIMITE || form.horaInicio >= HORA_LIMITE) {
+      toast.error("Não é possível agendar depois das 17h. O horário de fim deve ser até 17:00.");
       return;
     }
     setSalvando(true);
@@ -381,15 +392,17 @@ export function AgendaProfessor() {
                   <label className="block text-sm font-medium mb-1.5">Início</label>
                   <input
                     type="time"
+                    max={HORA_LIMITE}
                     value={form.horaInicio}
                     onChange={(e) => setForm((p) => ({ ...p, horaInicio: e.target.value }))}
                     className="w-full px-4 py-3 rounded-xl border-2 border-border bg-background focus:outline-none focus:border-primary transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1.5">Fim</label>
+                  <label className="block text-sm font-medium mb-1.5">Fim (até 17h)</label>
                   <input
                     type="time"
+                    max={HORA_LIMITE}
                     value={form.horaFim}
                     onChange={(e) => setForm((p) => ({ ...p, horaFim: e.target.value }))}
                     className="w-full px-4 py-3 rounded-xl border-2 border-border bg-background focus:outline-none focus:border-primary transition-colors"
